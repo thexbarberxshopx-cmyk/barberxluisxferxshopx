@@ -223,14 +223,60 @@
       "Cada visita es una oportunidad para salir con más actitud.",
       "Gracias por apoyar barberxluisxferxshopx. ¡Tu confianza vale!"
     ];
-    const USER_REVIEW_KEY = "barberxluisxferxshopx_user_reviews_v1";
+     const USER_REVIEW_KEY = "barberxluisxferxshopx_user_reviews_v1";
+    // Filtro ampliado de lenguaje ofensivo (varios idiomas). No existe una lista
+    // capaz de cubrir literalmente todos los idiomas, dialectos o formas nuevas.
     const BAD_WORDS = [
-      " hp ", " hpta ", " hijueputa ", " hijuep*** ", " gonorrea ", " gonorrea",
-      " malparido ", " malparida ", " marica ", " mk ", " mierda ", " mierd* ",
-      " puta ", " puto ", " put@ ", " pendejo ", " pendeja ", " idiota ",
-      " imbécil ", " imbecil ", " estúpido ", " estupido ", " estúpida ",
-      " estupida ", " zorra ", " perra ", " perro ", " culo ", " culiado ",
-      " verga ", " picha ", " fuck ", " fucking ", " bitch ", " shit "
+      // Español: Colombia, Latinoamérica y España
+      "hp", "h p", "hpta", "hijueputa", "hijueputas", "hijuepucha",
+      "gonorrea", "gonorreas", "gonorriento", "gonorrienta", "malparido","pene","cuca",
+      "malparida", "malparidos", "marica", "maricas", "maricon", "maricón",
+      "mk", "mka", "mierda", "mierdas", "mierdero", "mierdera", "puta",
+      "puto", "putas", "putos", "put@", "put4", "p u t a", "pendejo",
+      "pendeja", "pendejos", "pendejas", "idiota", "idiotas", "imbecil",
+      "imbécil", "estupido", "estúpido", "estupida", "estúpida", "zorra",
+      "zorras", "perra", "perro", "culero", "culera", "culo", "culiao",
+      "culiado", "verga", "vergazo", "picha", "careverga", "carechimba",
+      "chimba", "chimbo", "chupapija", "mamaguevo", "mamabicho", "coño",
+      "joder", "jodido", "jodida", "cabron", "cabrón", "cabrona", "gilipollas",
+      "capullo", "desgraciado", "desgraciada", "malnacido", "malnacida",
+      "asqueroso", "asquerosa", "inutil", "inútil", "baboso", "babosa",
+      "payaso", "payasa", "imbeciles", "estupidos", "estupidas", "cretino",
+      "cretina", " desgracia humana", "hijo de puta", "hija de puta",
+      "vete a la mierda", "vete al carajo", "come mierda", "maldito bastardo",
+      "cara de culo", "cabeza de mierda", "pobre idiota", "basura humana",
+      // Inglés
+      "fuck", "fucking", "fucker", "motherfucker", "shit", "bullshit",
+      "bitch", "bitches", "bastard", "bastards", "asshole", "arsehole",
+      "dickhead", "dick", "cunt", "twat", "prick", "wanker", "douchebag",
+      "jackass", "dumbass", "piss off", "son of a bitch", "piece of shit",
+      "go to hell", "ass hat", "shithead", "dipshit", "scumbag", "fuckface",
+      "mother fucker", "you suck", "screw you", "damn you",
+      // Portugués
+      "porra", "caralho", "caralh", "merda", "bosta", "fodase", "foda se",
+      "foder", "puta que pariu", "filho da puta", "filha da puta", "arrombado",
+      "arrombada", "babaca", "otario", "otário", "otaria", "otária", "cuzao",
+      "cuzão", "vai se ferrar", "vai tomar no cu", "desgracado", "desgraçado",
+      "desgracada", "desgraçada", "idiota", "imbecil", "escroto", "escrota",
+      // Francés
+      "merde", "putain", "connard", "connasse", "salaud", "salope", "encule",
+      "enculé", "bordel", "nique", "foutre", "conasse", "fils de pute",
+      "va te faire foutre", "ta gueule", "con", "connasse",
+      // Italiano
+      "cazzo", "merda", "stronzo", "stronza", "bastardo", "bastarda",
+      "vaffanculo", "puttana", "troia", "minchia", "porcodio", "figlio di puttana",
+      "pezzo di merda", " testa di cazzo",
+      // Alemán
+      "scheisse", "scheiße", "arschloch", "wichser", "ficker", "fotze",
+      "hurensohn", "mistkerl", "drecksau", "verdammt", "schlampe", "vollidiot",
+      // Neerlandés
+      "kanker", "klootzak", "lul", "klootviool", "tering", "godverdomme",
+      "hoer", " klootzak", "tyfus", "eikel",
+      // Ruso: transliteraciones comunes
+      "blyat", "bljat", "suka", "suka blyat", "pizda", "khuy", "huy", "mudak",
+      "yob tvoyu mat", "pidor", "dermo",
+      // Árabe: transliteraciones comunes
+      "sharmuta", "kalb", "khara", "ibn kalb", "kos omak", "ya hmar"
     ];
 
     function normalizeReviewText(value){
@@ -238,6 +284,17 @@
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9@]+/g, " ").trim() + " ";
     }
+      .map(part =>
+        [...part].map(char =>
+          char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        ).join("[\\s._*\\-]*")
+      )
+      .join("\\s+");
+
+    return new RegExp("(^|\\s)" + pattern + "(\\s|$)", "i")
+      .test(normalized);
+  });
+
 
     (function initReviews(){
       const card = document.getElementById("reviewCard");
@@ -293,6 +350,9 @@
         const aliasNorm = normalizeReviewText(alias);
 
         const profanityFound = BAD_WORDS.some(word => normalized.includes(word));
+        const profanityFound =
+  detectOffensiveWords(opinion) ||
+  detectOffensiveWords(alias);
         const containsUrl = /(https?:\/\/|www\.|\.com\b|\.co\b)/i.test(opinion);
         const containsContact = /\b\d{7,}\b/.test(opinion);
         const containsMarkup = /<[^>]*>|javascript:/i.test(opinion);
